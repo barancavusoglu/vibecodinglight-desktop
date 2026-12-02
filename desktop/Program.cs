@@ -69,13 +69,25 @@ public sealed class BuddyApp : Application {
             }
             window.LanguageChanged += ChangeLanguage;
             if (Program.Preview && Program.Arguments.Contains("--language-check")) {
+                void CheckLanguageButtons(string selectedLanguage) {
+                    if (window.TurkishLanguageButton.Content as string != "Türkçe"
+                        || window.EnglishLanguageButton.Content as string != "English"
+                        || !window.TurkishLanguageButton.IsVisible || !window.EnglishLanguageButton.IsVisible
+                        || window.TurkishLanguageButton.Classes.Contains("selected") != (selectedLanguage == "tr")
+                        || window.EnglishLanguageButton.Classes.Contains("selected") != (selectedLanguage == "en")
+                        || runtime.Preferences.Language != selectedLanguage)
+                        throw new InvalidOperationException("Language buttons do not show the current language.");
+                }
                 var original = window;
-                window.LanguageChoice.SelectedIndex = 1;
+                CheckLanguageButtons("tr");
+                window.EnglishLanguageButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                 if (ReferenceEquals(original, window) || ((TabItem)window.Tabs.Items[2]!).Header?.ToString() != "Settings" || quit.Header != "Quit")
                     throw new InvalidOperationException("English window or tray menu was not refreshed.");
-                window.LanguageChoice.SelectedIndex = 0;
+                CheckLanguageButtons("en");
+                window.TurkishLanguageButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                 if (((TabItem)window.Tabs.Items[2]!).Header?.ToString() != "Ayarlar" || quit.Header != "Çıkış")
                     throw new InvalidOperationException("Turkish window or tray menu was not restored.");
+                CheckLanguageButtons("tr");
             }
             tray = new TrayIcon { ToolTipText = "VibeCodingLight", Icon = MakeIcon(OutputMode.Off), Menu = menu, IsVisible = !Program.Preview };
             tray.Clicked += (_, _) => runtime.Show();

@@ -36,7 +36,8 @@ public sealed class MainWindow : Window
     private readonly Ellipse deviceDot = new() { Width = 6, Height = 6, VerticalAlignment = VerticalAlignment.Center };
     private readonly StatusCard hero;
     private string sessionSnapshot = "\0";
-    internal ComboBox LanguageChoice { get; } = new();
+    internal Button TurkishLanguageButton { get; private set; } = null!;
+    internal Button EnglishLanguageButton { get; private set; } = null!;
     internal event Action? LanguageChanged;
     private bool ready, verifying, updateBusy;
     private Action? refreshDeviceChoices;
@@ -189,19 +190,13 @@ public sealed class MainWindow : Window
         var testPanel = new StackPanel { Spacing = 12 }; testPanel.Children.Add(wheelRow); testPanel.Children.Add(Hint(UiText.Get("Son seçimden 3 saniye sonra normal duruma döner.")));
         ColorTestExpander = new Expander { Header = UiText.Get("Renk testi"), Content = testPanel, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch }; devicePanel.Children.Add(ColorTestExpander); DeviceCard = Card(devicePanel); cards.Children.Add(DeviceCard);
         var app = new StackPanel { Spacing = 12 }; app.Children.Add(Section(UiText.Get("Uygulama")));
-        app.Children.Add(Section(UiText.Get("Dil"), 13));
-        var language = LanguageChoice;
-        language.ItemsSource = new[] { "Türkçe", "English" };
-        language.SelectedIndex = UiText.English ? 1 : 0;
-        language.HorizontalAlignment = HorizontalAlignment.Stretch;
-        AutomationProperties.SetName(language, UiText.Get("Dil"));
-        language.SelectionChanged += (_, _) => {
-            if (!ready || language.SelectedIndex < 0) return;
-            runtime.Preferences.Language = language.SelectedIndex == 1 ? "en" : "tr";
-            runtime.Save();
-            LanguageChanged?.Invoke();
-        };
-        app.Children.Add(language);
+        app.Children.Add(Section("Dil / Language", 13));
+        var languages = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        TurkishLanguageButton = LanguageButton("Türkçe", "tr", !UiText.English);
+        EnglishLanguageButton = LanguageButton("English", "en", UiText.English);
+        languages.Children.Add(TurkishLanguageButton);
+        languages.Children.Add(EnglishLanguageButton);
+        app.Children.Add(languages);
         var autostart = new CheckBox { Content = UiText.Get("Bilgisayar açılınca başlat"), IsChecked = !Program.Preview && StartupService.IsEnabled(runtime.Preferences) };
         autostart.IsCheckedChanged += (_, _) =>
         {
@@ -220,6 +215,21 @@ public sealed class MainWindow : Window
         app.Children.Add(Action(UiText.Get("Uygulamadan çık"), runtime.Exit)); applicationCard = Card(app); cards.Children.Add(applicationCard);
         panel.Children.Add(cards); settingsScroll = Scroll(panel); return settingsScroll;
     }
+
+    private Button LanguageButton(string label, string language, bool selected)
+    {
+        var button = Action(label, () => {
+            if (!ready || selected) return;
+            runtime.Preferences.Language = language;
+            runtime.Save();
+            LanguageChanged?.Invoke();
+        });
+        button.Classes.Add("language");
+        button.Classes.Set("selected", selected);
+        AutomationProperties.SetName(button, label + (selected ? UiText.Get(" · seçili") : ""));
+        return button;
+    }
+
     public void SetTheme(string theme)
     {
         theme = DesktopThemes.Normalize(theme); runtime.Preferences.Theme = theme;

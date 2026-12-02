@@ -36,7 +36,8 @@
   <Style Selector="Button:focus-visible /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="BorderBrush" Value="{DynamicResource Accent}"/></Style>
   <Style Selector="Button:disabled"><Setter Property="Opacity" Value="0.45"/></Style>
   <Style Selector="Button.primary"><Setter Property="Background" Value="{DynamicResource Accent}"/><Setter Property="Foreground" Value="White"/></Style>
-  <Style Selector="Button.theme.selected"><Setter Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter Property="BorderThickness" Value="1"/></Style>
+  <Style Selector="Button.theme.selected, Button.language.selected"><Setter Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter Property="BorderThickness" Value="1"/></Style>
+  <Style Selector="Button.language.selected"><Setter Property="FontWeight" Value="SemiBold"/></Style>
   <Style Selector="ComboBox"><Setter Property="CornerRadius" Value="9"/><Setter Property="Background" Value="{DynamicResource Control}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="MinHeight" Value="38"/></Style>
   <Style Selector="TabControl">
     <Setter Property="ItemsPanel"><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></Setter>
