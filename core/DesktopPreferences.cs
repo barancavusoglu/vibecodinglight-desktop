@@ -2,6 +2,7 @@ namespace AiLight.Core;
 
 // Persisted names stay compatible with both existing installations.
 public class DesktopPreferences {
+    public string Language { get; set; } = "tr";
     public string Theme { get; set; } = DesktopThemes.Default;
     public int Brightness { get; set; } = 65;
     public bool IdleAutoOffEnabled { get; set; }

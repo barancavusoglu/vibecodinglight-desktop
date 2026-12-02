@@ -31,6 +31,8 @@ foreach ($scenario in @('session-check', 'runtime-check', 'review-ui-test', 'ver
 }
 Check-Preview 'brightness' '--settings --empty --brightness-check'
 Check-Preview 'wheel' '--settings --color-wheel'
+Check-Preview 'language-switch' '--settings --language-check'
+Check-Preview 'english-settings' '--english --settings --app-preview'
 Check-Preview 'empty' '--empty'
 foreach ($transport in @('usb', 'bluetooth', 'none')) {
     Check-Preview "device-$transport" "--device-preview=$transport"

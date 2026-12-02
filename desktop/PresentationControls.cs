@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using AiLight.Core;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
@@ -79,8 +80,8 @@ public sealed class ColorWheel : Control
     public ColorWheel()
     {
         Width = Height = 150; Focusable = true; Cursor = new Cursor(StandardCursorType.Cross);
-        ToolTip.SetTip(this, "Bir renk seçmek için tıkla veya sürükle. Ok tuşlarıyla da seçebilirsin.");
-        Avalonia.Automation.AutomationProperties.SetName(this, "Renk çarkı");
+        ToolTip.SetTip(this, UiText.Get("Bir renk seçmek için tıkla veya sürükle. Ok tuşlarıyla da seçebilirsin."));
+        Avalonia.Automation.AutomationProperties.SetName(this, UiText.Get("Renk çarkı"));
         const int size = 192; var pixels = new byte[size * size * 4];
         double center = (size - 1) / 2.0;
         for (int y = 0; y < size; y++) for (int x = 0; x < size; x++)

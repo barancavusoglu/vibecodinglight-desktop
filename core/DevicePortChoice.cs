@@ -16,7 +16,7 @@ public sealed record DevicePortChoice(string Address, string Label) {
                 if (name.StartsWith(prefix, StringComparison.Ordinal)) return "USB · " + name[prefix.Length..].TrimStart('-', '.');
         }
         if (address.StartsWith("BLE:", StringComparison.Ordinal)) return "Bluetooth · " + address[Math.Max(4, address.Length - 6)..];
-        return macOS && address.StartsWith("/dev/", StringComparison.Ordinal) ? "Önceki bağlantı seçimi" : address;
+        return macOS && address.StartsWith("/dev/", StringComparison.Ordinal) ? UiText.Get("Önceki bağlantı seçimi") : address;
     }
 
     // Selection keeps the real address; labels must never be passed to a transport.
@@ -25,11 +25,11 @@ public sealed record DevicePortChoice(string Address, string Label) {
             .Where(a => !macOS || MacUsb(a) || a.StartsWith("BLE:", StringComparison.Ordinal))
             .Order(StringComparer.Ordinal).GroupBy(a => macOS ? Canonical(a) : a, StringComparer.Ordinal)
             .Select(group => group.FirstOrDefault(a => a == group.Key) ?? group.First()).ToArray();
-        var result = new List<DevicePortChoice> { new("", "Otomatik algıla") };
+        var result = new List<DevicePortChoice> { new("", UiText.Get("Otomatik algıla")) };
         result.AddRange(available.Select(a => new DevicePortChoice(a, Name(a, macOS)
-            + (connectedAddress.Length > 0 && Matches(a, connectedAddress, macOS) ? " · bağlı" : ""))));
+            + (connectedAddress.Length > 0 && Matches(a, connectedAddress, macOS) ? UiText.Get(" · bağlı") : ""))));
         if (selected.Length > 0 && !result.Any(c => Matches(c.Address, selected, macOS)))
-            result.Add(new(selected, Name(selected, macOS) + " (bağlı değil)"));
+            result.Add(new(selected, Name(selected, macOS) + UiText.Get(" (bağlı değil)")));
         return result.ToArray();
     }
 

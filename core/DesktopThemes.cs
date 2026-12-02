@@ -7,8 +7,8 @@ public static class DesktopThemes {
     public static string SessionColor(string theme, bool waiting) => Normalize(theme) == "mist"
         ? (waiting ? "#78231C" : "#24502D")
         : IsDark(theme) ? (waiting ? "#FF9C89" : "#A8D88C") : (waiting ? "#A33C2C" : "#32633C");
-    public static string Name(string theme) => Normalize(theme) switch { "dark" => "Koyu", "mist" => "Duman", "sand" => "Kum", "forest" => "Orman", "night" => "Gece", _ => "Açık" };
-    public static string Description(string theme) => Normalize(theme) switch { "dark" => "Sade kömür", "mist" => "Dengeli gri", "sand" => "Sıcak ve yumuşak", "forest" => "Derin yeşil", "night" => "Sessiz lacivert", _ => "Ferah ve sade" };
+    public static string Name(string theme) => Normalize(theme) switch { "dark" => UiText.Get("Koyu"), "mist" => UiText.Get("Duman"), "sand" => UiText.Get("Kum"), "forest" => UiText.Get("Orman"), "night" => UiText.Get("Gece"), _ => UiText.Get("Açık") };
+    public static string Description(string theme) => Normalize(theme) switch { "dark" => UiText.Get("Sade kömür"), "mist" => UiText.Get("Dengeli gri"), "sand" => UiText.Get("Sıcak ve yumuşak"), "forest" => UiText.Get("Derin yeşil"), "night" => UiText.Get("Sessiz lacivert"), _ => UiText.Get("Ferah ve sade") };
     public static string[] Palette(string theme) => Normalize(theme) switch {
         "dark" => ["#161719", "#F3F3F5", "#333438", "#B7B8BF", "#25272B", "#222326", "#F5B78D", "#3E4046", "#2E70CA"],
         "mist" => ["#90969D", "#182029", "#A2A9B0", "#25303B", "#ADB4BB", "#B4BAC0", "#71320E", "#6D7680", "#344F70"],

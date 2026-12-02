@@ -16,11 +16,11 @@ public sealed class Runtime(bool preview) : IDisposable
         entries => Storage.Save(DiagnosticJournal.FileName, entries));
     public MainWindow Window { get; set; } = null!;
     public bool Exiting { get; private set; }
-    public DeviceConnectionState DeviceState { get; private set; } = new(DeviceTransport.None, "Cihaz aranıyor");
+    public DeviceConnectionState DeviceState { get; private set; } = new(DeviceTransport.None, UiText.Get("Cihaz aranıyor"));
     public string DeviceStatus => DeviceState.Detail;
     public string Notice { get; set; } = "";
     public event Action? Changed;
-    public string Summary => PermissionReviewHeld ? "İzin kontrol ediliyor · ışık durumu korunuyor" : $"{Engine.Sessions.Count(s => Engine.Included(s) && Shown(s) == Activity.Working)} çalışıyor · {Engine.Sessions.Count(s => Engine.Included(s) && Shown(s) == Activity.Idle)} yeni görev bekliyor · {Engine.Sessions.Count(s => Engine.Included(s) && Shown(s) == Activity.NeedsInput)} müdahale gerekiyor";
+    public string Summary => PermissionReviewHeld ? UiText.Get("İzin kontrol ediliyor · ışık durumu korunuyor") : (UiText.English ? $"{Engine.Sessions.Count(s => Engine.Included(s) && Shown(s) == Activity.Working)} working · {Engine.Sessions.Count(s => Engine.Included(s) && Shown(s) == Activity.Idle)} waiting for a task · {Engine.Sessions.Count(s => Engine.Included(s) && Shown(s) == Activity.NeedsInput)} need attention" : $"{Engine.Sessions.Count(s => Engine.Included(s) && Shown(s) == Activity.Working)} çalışıyor · {Engine.Sessions.Count(s => Engine.Included(s) && Shown(s) == Activity.Idle)} yeni görev bekliyor · {Engine.Sessions.Count(s => Engine.Included(s) && Shown(s) == Activity.NeedsInput)} müdahale gerekiyor");
     public OutputMode Mode { get; private set; }
     public bool PermissionReviewHeld { get; private set; }
     public Activity Shown(Session s) => LightPresentation.SessionActivity(s, PermissionReviewHeld, Mode);
@@ -28,12 +28,12 @@ public sealed class Runtime(bool preview) : IDisposable
     public Dictionary<string, ConnectionCheck> Connections { get; } = [];
     public DateTime? LastConnectionCheck { get; private set; }
     public bool CheckingConnections { get; private set; }
-    public string HealthWarning => string.Join(", ", Connections.Values.Where(c => c.Enabled && !c.Healthy).Select(c => HarnessCatalog.Label(c.Family))) is { Length: > 0 } names ? names + " · kayıtları kontrol et / onar." : "";
+    public string HealthWarning => string.Join(", ", Connections.Values.Where(c => c.Enabled && !c.Healthy).Select(c => HarnessCatalog.Label(c.Family))) is { Length: > 0 } names ? names + UiText.Get(" · kayıtları kontrol et / onar.") : "";
     public bool HasObservedConnection(string family) => observed.Has(family);
     public string ConnectionAppearance(string family) => Connections.TryGetValue(family, out var check)
         ? !check.Enabled ? "disabled" : !check.Healthy ? "unhealthy" : observed.Has(family) ? "healthy" : "pending"
         : Preferences.OwnedCommands.GetValueOrDefault(family)?.Count > 0 ? "pending" : "disabled";
-    public string ConnectionStatus(string family) => !Connections.TryGetValue(family, out var check) ? "Kontrol bekleniyor" : !check.Enabled ? "Etkin değil" : !check.Healthy ? check.Detail : check.Detail + (observed.Has(family) ? " · gerçek olay alındı" : " · gerçek olay bekleniyor. Yeni bir yerel oturumda mesaj gönder.");
+    public string ConnectionStatus(string family) => !Connections.TryGetValue(family, out var check) ? UiText.Get("Kontrol bekleniyor") : !check.Enabled ? UiText.Get("Etkin değil") : !check.Healthy ? check.Detail : check.Detail + (observed.Has(family) ? UiText.Get(" · gerçek olay alındı") : UiText.Get(" · gerçek olay bekleniyor. Yeni bir yerel oturumda mesaj gönder."));
     private readonly ConnectionObservations observed = new();
     private readonly PermissionLightGate permissionGate = new();
     private readonly ManualLightPreview lightPreview = new();
@@ -66,21 +66,21 @@ public sealed class Runtime(bool preview) : IDisposable
         if (preview)
         {
             Engine.Apply(new("preview1", "codex", "one", "UserPromptSubmit", "", "", "", "VibeCodingLight", "", false, 1));
-            Engine.Apply(new("preview2", "opencode", "two", "SessionStart", "", "", "", "Web sitesi", "", false, 2, Title: "Web sitesi geliştirme"));
+            Engine.Apply(new("preview2", "opencode", "two", "SessionStart", "", "", "", UiText.Get("Web sitesi"), "", false, 2, Title: UiText.Get("Web sitesi geliştirme")));
         }
         else
         {
             Titles.Initialize();
             if(Installer.IsInstalled && Preferences.StartAtLogin && StartupService.IsEnabled(Preferences) && Preferences.StartupRegistration!=StartupService.Content(Storage.Exe)) {
-                try{StartupService.Change(Preferences,true);}catch(Exception e){Notice="Giriş kaydı onarılamadı: "+e.Message;}
+                try{StartupService.Change(Preferences,true);}catch(Exception e){Notice=UiText.Get("Giriş kaydı onarılamadı: ")+e.Message;}
             }
-            try { Storage.Save("sessions.json", Array.Empty<Session>()); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Notice = "Oturum geçmişi temizlenemedi: " + e.Message; }
+            try { Storage.Save("sessions.json", Array.Empty<Session>()); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Notice = UiText.Get("Oturum geçmişi temizlenemedi: ") + e.Message; }
             // Only an installed, previously opted-in integration may be repaired automatically.
             if (Installer.IsInstalled) foreach (string family in Integrations.Families)
             {
                 if (Preferences.OwnedCommands.GetValueOrDefault(family)?.Count > 0 && !Integrations.Installed(Preferences, family))
                 {
-                    try { Integrations.Change(Preferences, family, true); hookNoticeFamily = family; Notice = "Eksik veya eski hook kayıtları onarıldı. Güven onayını kontrol et; ilgili uygulamayı tamamen kapatıp yeniden aç ve yeni görev başlat."; }
+                    try { Integrations.Change(Preferences, family, true); hookNoticeFamily = family; Notice = UiText.Get("Eksik veya eski hook kayıtları onarıldı. Güven onayını kontrol et; ilgili uygulamayı tamamen kapatıp yeniden aç ve yeni görev başlat."); }
                     catch (Exception e) { Notice = HarnessCatalog.Label(family) + ": " + e.Message; }
                 }
             }
@@ -136,7 +136,7 @@ public sealed class Runtime(bool preview) : IDisposable
             if (permissionGate.Observe(e, pending, Engine, DateTime.UtcNow)) { permissionGraceTimer.Stop(); permissionGraceTimer.Start(); }
             if (Engine.Sessions.Any(s => s.Key == key)) observed.Observe(e.Harness);
             Diagnostics.Record(e.EventName, e.Harness, e.SessionId, before, DiagnosticJournal.Capture(Engine, key), Preferences.Brightness, Testing, DeviceState.Connected, e.ToolId, e.Correlation, e.TurnId, e.Source);
-            if (hookNoticeFamily == e.Harness) { hookNoticeFamily = null; Notice = "Hook bağlantısı doğrulandı: oturum olayı alındı."; }
+            if (hookNoticeFamily == e.Harness) { hookNoticeFamily = null; Notice = UiText.Get("Hook bağlantısı doğrulandı: oturum olayı alındı."); }
             Persist(); Tick();
         }
         catch (JsonException) { }
@@ -201,12 +201,12 @@ public sealed class Runtime(bool preview) : IDisposable
     public void TestColor(int r, int g, int b) { bool starting = !Testing; lightPreview.StartColor(r, g, b); if (starting) Record("ColorTestStarted"); RestartTestExpiry(); Tick(); }
     private void RestartTestExpiry() { testExpiryTimer.Stop(); testExpiryTimer.Start(); }
     public void ResetIdleCountdown() { idleStarted = null; }
-    public void Save() { try { if (!preview) Storage.Save("settings.json", Preferences); Record("SettingsChanged"); } catch (Exception e) { Notice = "Ayar kaydedilemedi: " + e.Message; } Tick(); }
-    public void Persist() { try { if (!preview) Storage.Save("sessions.json", Engine.Sessions); } catch (Exception e) { Notice = "Oturum kaydı yazılamadı: " + e.Message; } }
+    public void Save() { try { if (!preview) Storage.Save("settings.json", Preferences); Record("SettingsChanged"); } catch (Exception e) { Notice = UiText.Get("Ayar kaydedilemedi: ") + e.Message; } Tick(); }
+    public void Persist() { try { if (!preview) Storage.Save("sessions.json", Engine.Sessions); } catch (Exception e) { Notice = UiText.Get("Oturum kaydı yazılamadı: ") + e.Message; } }
     public void Change(string family, bool install)
     {
         if (preview) return;
-        try { Integrations.Change(Preferences, family, install); hookNoticeFamily = install ? family : null; Notice = HarnessCatalog.Label(family) + (install ? " bağlantısı etkinleştirildi. Güven onayını kontrol et; uygulamayı tamamen kapatıp yeniden aç ve yeni oturumda mesaj gönder." : " hook'ları kaldırıldı; yedek saklandı. İlgili uygulamayı tamamen kapatıp yeniden aç."); }
+        try { Integrations.Change(Preferences, family, install); hookNoticeFamily = install ? family : null; Notice = HarnessCatalog.Label(family) + (install ? UiText.Get(" bağlantısı etkinleştirildi. Güven onayını kontrol et; uygulamayı tamamen kapatıp yeniden aç ve yeni oturumda mesaj gönder.") : UiText.Get(" hook'ları kaldırıldı; yedek saklandı. İlgili uygulamayı tamamen kapatıp yeniden aç.")); }
         catch (Exception e) { Notice = e.Message; }
         observed.Reset(family); _ = CheckConnections(true); Tick();
     }

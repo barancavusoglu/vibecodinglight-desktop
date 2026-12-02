@@ -20,7 +20,7 @@ public static class Program {
         }
         if (platform.HandleCommand(args) is int commandResult) return commandResult;
         if (!Preview && (platform.IsMacOS ? !OperatingSystem.IsMacOS() : !OperatingSystem.IsWindows())) {
-            Console.Error.WriteLine($"Bu paket {platform.Name} içindir."); return 1;
+            Console.Error.WriteLine((UiText.English ? $"This package is for {platform.Name}." : $"Bu paket {platform.Name} içindir.")); return 1;
         }
         try {
             if (!Preview && !platform.TryAcquireInstance()) return 0;
@@ -46,10 +46,37 @@ public sealed class BuddyApp : Application {
                 error.Handled = true; desktop.Shutdown(1);
             };
             runtime = new Runtime(Program.Preview);
+            UiText.English = Program.Preview ? Program.Arguments.Contains("--english") : runtime.Preferences.Language == "en";
             var window = new MainWindow(runtime); runtime.Window = window; desktop.MainWindow = window;
             var menu = new NativeMenu();
-            var show = new NativeMenuItem("VibeCodingLight’yi aç"); show.Click += (_, _) => runtime.Show(); menu.Add(show);
-            var quit = new NativeMenuItem("Çıkış"); quit.Click += (_, _) => runtime.Exit(); menu.Add(quit);
+            var show = new NativeMenuItem(UiText.Get("VibeCodingLight’yi aç")); show.Click += (_, _) => runtime.Show(); menu.Add(show);
+            var quit = new NativeMenuItem(UiText.Get("Çıkış")); quit.Click += (_, _) => runtime.Exit(); menu.Add(quit);
+            void ChangeLanguage()
+            {
+                UiText.English = runtime.Preferences.Language == "en";
+                var previous = window;
+                window = new MainWindow(runtime) { Width = previous.Width, Height = previous.Height, Position = previous.Position };
+                window.Tabs.SelectedIndex = previous.Tabs.SelectedIndex;
+                runtime.Window = window;
+                desktop.MainWindow = window;
+                window.LanguageChanged += ChangeLanguage;
+                previous.LanguageChanged -= ChangeLanguage;
+                window.Show();
+                previous.Close();
+                show.Header = UiText.Get("VibeCodingLight’yi aç");
+                quit.Header = UiText.Get("Çıkış");
+                runtime.Tick();
+            }
+            window.LanguageChanged += ChangeLanguage;
+            if (Program.Preview && Program.Arguments.Contains("--language-check")) {
+                var original = window;
+                window.LanguageChoice.SelectedIndex = 1;
+                if (ReferenceEquals(original, window) || ((TabItem)window.Tabs.Items[2]!).Header?.ToString() != "Settings" || quit.Header != "Quit")
+                    throw new InvalidOperationException("English window or tray menu was not refreshed.");
+                window.LanguageChoice.SelectedIndex = 0;
+                if (((TabItem)window.Tabs.Items[2]!).Header?.ToString() != "Ayarlar" || quit.Header != "Çıkış")
+                    throw new InvalidOperationException("Turkish window or tray menu was not restored.");
+            }
             tray = new TrayIcon { ToolTipText = "VibeCodingLight", Icon = MakeIcon(OutputMode.Off), Menu = menu, IsVisible = !Program.Preview };
             tray.Clicked += (_, _) => runtime.Show();
             TrayIcon.SetIcons(this, new TrayIcons { tray });
@@ -75,20 +102,20 @@ public sealed class BuddyApp : Application {
                 if (Program.Arguments.Contains("--connections")) window.Tabs.SelectedIndex = 1;
                 if (Program.Arguments.FirstOrDefault(a => a.StartsWith("--device-preview=")) is string devicePreview) {
                     foreach (var state in new[] {
-                        new DeviceConnectionState(DeviceTransport.Usb, "Robot USB üzerinden bağlı"),
-                        new DeviceConnectionState(DeviceTransport.Bluetooth, "Robot Bluetooth üzerinden bağlı"),
-                        new DeviceConnectionState(DeviceTransport.None, "Bağlantı kesildi · USB / Bluetooth yeniden aranıyor") }) {
+                        new DeviceConnectionState(DeviceTransport.Usb, UiText.Get("Robot USB üzerinden bağlı")),
+                        new DeviceConnectionState(DeviceTransport.Bluetooth, UiText.Get("Robot Bluetooth üzerinden bağlı")),
+                        new DeviceConnectionState(DeviceTransport.None, UiText.Get("Bağlantı kesildi · USB / Bluetooth yeniden aranıyor")) }) {
                         runtime.PreviewDeviceState(state);
-                        if (window.DeviceConnectionTitle.Text != (state.Connected ? "Cihaz bağlı" : "Cihaz bağlı değil")
+                        if (window.DeviceConnectionTitle.Text != (state.Connected ? UiText.Get("Cihaz bağlı") : UiText.Get("Cihaz bağlı değil"))
                             || window.DeviceConnectedCheck.IsVisible != state.Connected
-                            || window.DeviceConnectionType.Text != (state.Transport == DeviceTransport.Usb ? "Bağlantı türü: USB"
-                                : state.Connected ? "Bağlantı türü: Bluetooth" : "Bağlantı yok")
+                            || window.DeviceConnectionType.Text != (state.Transport == DeviceTransport.Usb ? UiText.Get("Bağlantı türü: USB")
+                                : state.Connected ? UiText.Get("Bağlantı türü: Bluetooth") : UiText.Get("Bağlantı yok"))
                             || window.DeviceConnectionDetail.Text != state.Detail)
                             throw new Exception("Device connection card did not follow the actual connection state");
                     }
                     var transport = devicePreview[17..] switch { "usb" => DeviceTransport.Usb, "bluetooth" => DeviceTransport.Bluetooth, _ => DeviceTransport.None };
-                    runtime.PreviewDeviceState(new(transport, transport == DeviceTransport.Usb ? "Robot USB üzerinden bağlı"
-                        : transport == DeviceTransport.Bluetooth ? "Robot Bluetooth üzerinden bağlı" : "USB / Bluetooth cihazı aranıyor"));
+                    runtime.PreviewDeviceState(new(transport, transport == DeviceTransport.Usb ? UiText.Get("Robot USB üzerinden bağlı")
+                        : transport == DeviceTransport.Bluetooth ? UiText.Get("Robot Bluetooth üzerinden bağlı") : UiText.Get("USB / Bluetooth cihazı aranıyor")));
                     window.Tabs.SelectedIndex = 2;
                 }
                 if (Program.Arguments.Contains("--session-check")) window.VerifySessionUi();
@@ -102,7 +129,7 @@ public sealed class BuddyApp : Application {
                     Console.WriteLine("PASS Runtime review start/resolution preserves device output and releases pending permission");
                 }
                 if (Program.Arguments.Contains("--update-available-test")) { window.Tabs.SelectedIndex=2; window.VerifyUpdateUi(); }
-                if(Program.Arguments.Contains("--notice-test")){runtime.Notice=string.Join(" ",Enumerable.Repeat("Bağlantı kaydı güncellendi. İlgili uygulamayı tamamen kapatıp yeniden aç ve yeni görev başlat.",3));runtime.Tick();}
+                if(Program.Arguments.Contains("--notice-test")){runtime.Notice=string.Join(" ",Enumerable.Repeat(UiText.Get("Bağlantı kaydı güncellendi. İlgili uygulamayı tamamen kapatıp yeniden aç ve yeni görev başlat."),3));runtime.Tick();}
                 bool brightnessCheck = Program.Arguments.Contains("--brightness-check");
                 if (brightnessCheck) window.VerifyBrightnessButtons();
                 Window renderWindow=window;
